@@ -1,0 +1,35 @@
+# Virtual environments
+.venv/
+env/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Datasets and generated outputs
+dataset/
+dataset_smallmodel/
+cropped_100_img/
+cropped_plates/
+output/
+runs/
+
+# ANPR_VIDEO large media, crops, and training artifacts
+ANPR_VIDEO/videos/
+ANPR_VIDEO/crop_big_video/
+ANPR_VIDEO/output/crops/
+ANPR_VIDEO/output/*.mp4
+ANPR_VIDEO/train/weights/
+ANPR_VIDEO/train/*.jpg
+
+# Model weights and archives
+*.pt
+*.onnx
+*.zip
+*.mp4
+*.avi
+
+# Environment / OS files
+.env
+.DS_Store
+Thumbs.db

@@ -1,0 +1,108 @@
+import cv2
+import os
+
+image_folder = "number_plate/images"
+label_folder = "number_plate/labels"
+
+drawing = False
+ix, iy = -1, -1
+box = None
+
+def draw_box(event, x, y, flags, param):
+    global ix, iy, drawing, box
+
+    if event == cv2.EVENT_LBUTTONDOWN:
+        drawing = True
+        ix, iy = x, y
+
+    elif event == cv2.EVENT_MOUSEMOVE:
+        if drawing:
+            img2 = img.copy()
+            cv2.rectangle(img2, (ix, iy), (x, y), (0,255,0), 2)
+            cv2.imshow("image", img2)
+
+    elif event == cv2.EVENT_LBUTTONUP:
+        drawing = False
+        box = (ix, iy, x, y)
+        cv2.rectangle(img, (ix, iy), (x, y), (0,255,0), 2)
+
+for file in os.listdir(label_folder):
+
+    if not file.endswith(".txt"):
+        continue
+
+    label_path = os.path.join(label_folder, file)
+    image_path = os.path.join(image_folder, file.replace(".txt",".jpg"))
+
+    if not os.path.exists(image_path):
+        continue
+
+    with open(label_path) as f:
+        lines = f.readlines()
+
+    suspicious = False
+
+    if len(lines) == 0:
+        suspicious = True
+
+    for line in lines:
+        c,x,y,w,h = map(float,line.split())
+
+        if w > 0.8 or h > 0.5 or w < 0.02 or h < 0.02:
+            suspicious = True
+
+    if not suspicious:
+        continue
+
+    img = cv2.imread(image_path)
+    h_img, w_img, _ = img.shape
+
+    # draw existing label
+    for line in lines:
+        c,x,y,w,h = map(float,line.split())
+
+        x1 = int((x-w/2)*w_img)
+        y1 = int((y-h/2)*h_img)
+        x2 = int((x+w/2)*w_img)
+        y2 = int((y+h/2)*h_img)
+
+        cv2.rectangle(img,(x1,y1),(x2,y2),(0,0,255),2)
+
+    cv2.namedWindow("image")
+    cv2.setMouseCallback("image", draw_box)
+
+    print("Suspicious label:", file)
+
+    cv2.imshow("image", img)
+
+    key = cv2.waitKey(0)
+
+    # save new box
+    if key == ord("s") and box is not None:
+
+        x1,y1,x2,y2 = box
+
+        x_center = ((x1+x2)/2)/w_img
+        y_center = ((y1+y2)/2)/h_img
+        bw = abs(x2-x1)/w_img
+        bh = abs(y2-y1)/h_img
+
+        with open(label_path,"w") as f:
+            f.write(f"0 {x_center} {y_center} {bw} {bh}")
+
+        print("Label updated")
+
+    # delete label
+    if key == ord("x"):
+        open(label_path,"w").close()
+        print("Label removed")
+
+    # skip image
+    if key == ord("d"):
+        continue
+
+    # exit
+    if key == 27:
+        break
+
+cv2.destroyAllWindows()
